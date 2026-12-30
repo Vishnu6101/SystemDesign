@@ -1,6 +1,7 @@
 import pytest
 from snowflakeGenerator import SnowFlakeGenerator, ClockMovedBackwardError, CUSTOM_EPOCH
 from datetime import datetime
+from concurrent.futures import ThreadPoolExecutor
 
 def fake_clock(*offsets):
     values = iter(CUSTOM_EPOCH + t for t in offsets)
@@ -34,3 +35,12 @@ def test_id_overflow_per_millisecond():
     assert (millisecond_100_overflow.timestamp, millisecond_100_overflow.sequence_number) == (101, 0)
     assert (millisecond_101.timestamp, millisecond_101.sequence_number) == (101, 1)
     assert len(set(ids)) == 4097
+
+def test_unique_across_threads():
+    # Tests unique ids across threads
+    generator = SnowFlakeGenerator(1, 1)
+
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        ids = list(executor.map(lambda _: generator.next_id(), range(10000)))
+
+    assert len(set(ids)) == len(ids)
