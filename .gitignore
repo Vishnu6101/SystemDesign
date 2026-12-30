@@ -1,0 +1,7 @@
+aienv/
+
+*.xlsx
+*.docx
+
+*.pytest_cache
+__pycache__
